@@ -13,17 +13,18 @@ permissions:
   contents: read
 
 jobs:
-  # A release takes two pushes to main, through the shared release-please job
-  # in zgeoff/tools:
+  # A release goes through the shared release-please job in zgeoff/tools:
   # - after a fix: or feat: commit lands, release-please opens or updates the
-  #   release PR (version bump and changelog), which waits for a person to
-  #   merge it.
-  # - the run of that merge's push tags the merge commit, and the publish job
-  #   below publishes it to npm.
+  #   release PR (version bump and changelog), and the job merges it once its
+  #   checks pass.
+  # - the same run tags the merge commit, and the publish job below
+  #   dispatches a run at the tag, which publishes it to npm.
   #
   # With no release App configured, release-please uses GITHUB_TOKEN, so the
-  # release PR gets no pull_request checks; the publish job runs the build and
-  # tests on the release commit before it publishes.
+  # release PR gets no pull_request checks and waits for a person to merge
+  # it. The run of that merge's push tags the merge commit and publishes it.
+  # The publish job runs the build and tests on the release commit before it
+  # publishes.
   release:
     if: github.event_name == 'push'
     permissions:
@@ -32,9 +33,11 @@ jobs:
     uses: zgeoff/tools/.github/workflows/release-please.yml@46b52f288f7390a7912e1a4ad4241ad918964560 # main
     with:
       app-id: ${{ vars.RELEASE_APP_ID }}
-      merge: false
+      # Below 1.0 a breaking change is a minor bump
+      # (release-please-config.json), so no release needs to batch several.
+      merge: true
       # release-please names the release PR's branch after the package's
-      # component, so a merge or sync step looks for that branch.
+      # component, so the merge step looks for that branch.
       release-branch: release-please--branches--main--components--dbhub
       # The default sync command runs bun, and this repo uses pnpm.
       # pnpm-lock.yaml does not record the package's own version, so a
