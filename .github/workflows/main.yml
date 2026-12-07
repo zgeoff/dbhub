@@ -51,7 +51,7 @@ jobs:
   # The release job tags a merged release PR at its merge commit, which is
   # this run's commit or an earlier one. A run that tags an earlier commit
   # dispatches this workflow at the tag, and the dispatched run publishes.
-  # queue: max keeps every waiting publish; the default replaces a waiting one.
+  # queue: max keeps up to 100 waiting publishes; the default keeps one.
   publish:
     needs: release
     if: >-
